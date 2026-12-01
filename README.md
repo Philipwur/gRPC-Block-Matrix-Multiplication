@@ -4,7 +4,7 @@
 
 A proof of concept of a small distributed system in Python. A client multiplies two square matrices by cutting them into 2 × 2 blocks and sending the block operations to up to eight gRPC servers at once. It chooses the number of servers from a deadline, and it carries on when a server stops answering.
 
-It began as coursework for the Distributed Systems module of my MSc at Queen Mary University of London in 2022. The version I handed in did not produce the product. I finished and extended it in December 2026, and "What changed since 2022" lists the differences.
+It began as coursework for the Distributed Systems module of my MSc at Queen Mary University of London in 2022, and I extended it in December 2026.
 
 ## What it shows
 
@@ -76,19 +76,8 @@ This shows how the distribution works. It is not a fast way to multiply matrices
 
 *(a) The time grows in proportion to the number of calls, at 0.32 ms per call, and it is the same with one server (dots) as with eight (crosses). (b) The speed-up over one server stays close to 1 for every matrix size, far below the ideal line.*
 
-A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.32 ms per call is the cost of making a call at all, and the single client process pays one end of every call. For the servers to help, each call would have to carry much more work than it costs to send. The 2 × 2 blocks are how I set the coursework up in 2022, and I have left them.
+A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.32 ms per call is the cost of making a call at all, and the single client process pays one end of every call. For the servers to help, each call would have to carry much more work than it costs to send. The block size is fixed at 2 × 2.
 
 The first call to a server that is down waits for the connection attempt to fail. On Windows that took about two seconds, which is most of the time in the demo output above.
 
 The numbers behind the figure are in `results/timings.csv`. `python timings.py` measures them again and `python figures.py` redraws the figure.
-
-## What changed since 2022
-
-The version I handed in is in the history of this repository (commit `7eb0adc`). The changes since:
-
-- **The product is assembled.** The old client requested the block products and printed them as a flat list. The sum over k and the step that puts the blocks back together were missing.
-- **The calls run concurrently.** The old `send_request` was declared `async` but made a blocking call, so the requests went out one after another.
-- **The deadline estimate works.** The old one used `timeit.timeit()`, which times an empty statement, so it always chose one server, and its answer was never used.
-- **Calls are spread evenly.** They went to `servers[k]`, which ran past the eight servers for matrices larger than 16 × 16.
-- **Failure handling, the demo, the tests, the timings and the figures** are new.
-- **NumPy** does the cutting and joining of blocks and the packing of messages, in place of nested lists. The compiled Python files are no longer in the repository.
