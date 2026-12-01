@@ -37,11 +37,18 @@ Ten tests. They start three servers inside the test process and compare the dist
 
 | Matrix size | Calls | 1 server | 2 servers | 4 servers | 8 servers |
 |---|---|---|---|---|---|
-| 8 × 8 | 112 | 0.049 | 0.038 | 0.039 | 0.038 |
-| 16 × 16 | 960 | 0.373 | 0.357 | 0.357 | 0.292 |
-| 32 × 32 | 7,936 | 2.863 | 2.697 | 2.691 | 2.769 |
+| 4 × 4 | 12 | 0.008 | 0.007 | 0.008 | 0.008 |
+| 8 × 8 | 112 | 0.037 | 0.030 | 0.029 | 0.035 |
+| 16 × 16 | 960 | 0.308 | 0.313 | 0.302 | 0.296 |
+| 32 × 32 | 7,936 | 2.576 | 2.380 | 2.389 | 2.456 |
 
-More servers make almost no difference. A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.35 ms per call goes on packing the message, the network round trip and unpacking it, and the single client process does one end of all of that. NumPy multiplies two 32 × 32 matrices in a few microseconds.
+![Wall time against the number of calls, and speed-up against the number of servers](figures/timings.png)
+
+*(a) The time grows in proportion to the number of calls, at 0.32 ms per call, and it is the same with one server (dots) as with eight (crosses). (b) The speed-up over one server stays close to 1 for every matrix size, far below the ideal line. The largest value measured is 1.27.*
+
+More servers make almost no difference. A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.32 ms per call goes on packing the message, the network round trip and unpacking it, and the single client process does one end of all of that. NumPy multiplies two 32 × 32 matrices in a few microseconds.
+
+The numbers are in `results/timings.csv`, and `python figures.py` redraws the figure from them.
 
 So the exercise shows how the distribution works and not a speed-up. For the servers to help, each call would have to carry much more work than it costs to send, which means large blocks. The 2 × 2 blocks are how I set the coursework up in 2022, and I have left them.
 
