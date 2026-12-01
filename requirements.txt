@@ -1,5 +1,5 @@
-grpcio
-grpcio-tools
+grpcio>=1.86
+grpcio-tools>=1.86
 numpy
 matplotlib
 pytest

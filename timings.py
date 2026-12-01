@@ -9,14 +9,12 @@ The same numbers go to results/timings.csv, which figures.py reads.
 import asyncio
 import csv
 import time
-from multiprocessing import Process
 from pathlib import Path
 
-import grpc
 import numpy as np
 
-from matrix_client import multiply
-from matrix_server import serve
+from matrix_client import multiply, wait_until_ready
+from matrix_server import start_processes
 
 FIRST_PORT = 8080
 SIZES = (4, 8, 16, 32)
@@ -24,18 +22,8 @@ SERVERS = (1, 2, 4, 8)
 OUT = Path(__file__).resolve().parent / "results" / "timings.csv"
 
 
-async def wait_until_ready(addresses):
-    for address in addresses:
-        async with grpc.aio.insecure_channel(address) as channel:
-            await channel.channel_ready()
-
-
 def main():
-    ports = range(FIRST_PORT, FIRST_PORT + max(SERVERS))
-    addresses = [f"localhost:{port}" for port in ports]
-    processes = [Process(target=serve, args=(port, "localhost"), daemon=True) for port in ports]
-    for process in processes:
-        process.start()
+    processes, addresses = start_processes(max(SERVERS), FIRST_PORT)
     asyncio.run(wait_until_ready(addresses))
 
     rng = np.random.default_rng(0)

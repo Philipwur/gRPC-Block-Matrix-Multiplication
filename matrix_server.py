@@ -46,12 +46,23 @@ def serve(port, host="[::]"):
     server.wait_for_termination()
 
 
+def start_processes(count, first_port=8080, host="localhost", daemon=True):
+    """Start `count` servers on this machine and return the processes and their addresses.
+
+    One process per server, so that the servers do not share one interpreter.
+    Daemon processes end with the script that started them.
+    """
+    ports = range(first_port, first_port + count)
+    processes = [Process(target=serve, args=(port, host), daemon=daemon) for port in ports]
+    for process in processes:
+        process.start()
+    return processes, [f"localhost:{port}" for port in ports]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--servers", type=int, default=8, help="number of servers to start")
     parser.add_argument("--first-port", type=int, default=8080)
     args = parser.parse_args()
 
-    # One process per server, so that the servers do not share one interpreter.
-    for port in range(args.first_port, args.first_port + args.servers):
-        Process(target=serve, args=(port,)).start()
+    start_processes(args.servers, args.first_port, host="[::]", daemon=False)
