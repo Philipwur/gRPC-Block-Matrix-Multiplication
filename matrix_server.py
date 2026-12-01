@@ -1,59 +1,57 @@
-# -*- coding: utf-8 -*-
+"""Matrix servers. Each one adds or multiplies the two matrices it is sent.
+
+    python matrix_server.py                  eight servers on ports 8080 to 8087
+    python matrix_server.py --servers 4      four servers
+"""
+import argparse
 import logging
 import os
-import numpy as np
-
-import grpc
-import coursework_pb2
-import coursework_pb2_grpc
-
 from concurrent import futures
 from multiprocessing import Process
 
-import functions as fun
+import grpc
 
-class Mat_operations(coursework_pb2_grpc.MatrixOperationServicer):
-    
-    def Addition(self, request, context): 
-        
-        print("addition request recieved on {}".format(os.getpid()))
-        Matrix_1 = fun.decomp_mat(request.Matrix_1)
-        Matrix_2 = fun.decomp_mat(request.Matrix_2)
-        
-        Matrix_3 = np.add(Matrix_1, Matrix_2)
-        #print(Matrix_3)
-        Matrix_3 = fun.zip_mat(Matrix_3)
-        
-        out = coursework_pb2.Matrix_out(Matrix_3 = Matrix_3)
-        
-        return out
-    
+import coursework_pb2 as pb2
+import coursework_pb2_grpc as pb2_grpc
+from matrix_utils import from_proto, to_proto
+
+
+class MatrixOperation(pb2_grpc.MatrixOperationServicer):
+
+    def Addition(self, request, context):
+        result = from_proto(request.Matrix_1) + from_proto(request.Matrix_2)
+        return pb2.Matrix_out(Matrix_3=to_proto(result))
+
     def Multiplication(self, request, context):
-        
-        print("multiplication request recieved on {}".format(os.getpid()))
-        Matrix_1 = fun.decomp_mat(request.Matrix_1)
-        Matrix_2 = fun.decomp_mat(request.Matrix_2)
-        
-        Matrix_3 = np.matmul(Matrix_1, Matrix_2)
+        result = from_proto(request.Matrix_1) @ from_proto(request.Matrix_2)
+        return pb2.Matrix_out(Matrix_3=to_proto(result))
 
-        Matrix_3 = fun.zip_mat(Matrix_3)
-        
-        out = coursework_pb2.Matrix_out(Matrix_3 = Matrix_3)
-        
-        return out
 
-def serve(port):
-    
-    server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
-    coursework_pb2_grpc.add_MatrixOperationServicer_to_server(Mat_operations(),
-                                                              server)
-    server.add_insecure_port('[::]:{}'.format(port))
+def start_server(port, host="[::]", workers=10):
+    """Start one server and return it with the port it listens on.
+
+    Port 0 lets the operating system pick a free port, which the tests use.
+    """
+    server = grpc.server(futures.ThreadPoolExecutor(max_workers=workers))
+    pb2_grpc.add_MatrixOperationServicer_to_server(MatrixOperation(), server)
+    port = server.add_insecure_port(f"{host}:{port}")
     server.start()
-    print("Server Online on {}".format(port), " process:", os.getpid())
+    return server, port
+
+
+def serve(port, host="[::]"):
+    logging.basicConfig(level=logging.INFO)
+    server, port = start_server(port, host)
+    logging.info("server on port %s, process %s", port, os.getpid())
     server.wait_for_termination()
 
-if __name__ == '__main__':
-    logging.basicConfig()
-    for port in range(8080, 8088):
-        p = Process(target=serve, args = (port,))
-        p.start()
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--servers", type=int, default=8, help="number of servers to start")
+    parser.add_argument("--first-port", type=int, default=8080)
+    args = parser.parse_args()
+
+    # One process per server, so that the servers do not share one interpreter.
+    for port in range(args.first_port, args.first_port + args.servers):
+        Process(target=serve, args=(port,)).start()
