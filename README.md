@@ -46,7 +46,7 @@ Ten tests. They start three servers inside the test process and compare the dist
 
 *(a) The time grows in proportion to the number of calls, at 0.32 ms per call, and it is the same with one server (dots) as with eight (crosses). (b) The speed-up over one server stays close to 1 for every matrix size, far below the ideal line. The largest value measured is 1.27.*
 
-More servers make almost no difference. A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.32 ms per call goes on packing the message, the network round trip and unpacking it, and the single client process does one end of all of that. NumPy multiplies two 32 × 32 matrices in a few microseconds.
+More servers make almost no difference. A 2 × 2 multiplication takes a server next to no time, so nearly all of the 0.32 ms per call is the cost of making a call at all, and the single client process pays one end of every call. NumPy multiplies two 32 × 32 matrices in a few microseconds.
 
 The numbers are in `results/timings.csv`, and `python figures.py` redraws the figure from them.
 
